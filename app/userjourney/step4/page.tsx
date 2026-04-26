@@ -1,18 +1,62 @@
 "use client"
-import { useRouter } from "next/navigation"
-import { Mail, Phone, ArrowRight, ArrowLeft, ShieldCheck, Lightbulb } from "lucide-react";
+import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { ArrowRight, ArrowLeft, ShieldCheck, Lightbulb } from "lucide-react";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { createClient } from "@/lib/supabase"
 
 export default function BorrowerInfoPage() {
     const router = useRouter()
+    const searchParams = useSearchParams()
+    const applicationId = searchParams.get("applicationId") 
+    const supabase = createClient()
 
-    const handleSubmit = (e: React.FormEvent) => {
+    // 1. Establish State Management
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [ssn, setSsn] = useState("")
+    const [creditConsent, setCreditConsent] = useState("yes")
+
+    // 2. Execute Database Update
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        console.log("Form submitted, moving to next step...")
-        router.push("/userjourney/step3")
+
+        // Guardrail against orphaned data
+        if (!applicationId) {
+            console.error("Missing application ID. Returning to start.")
+            router.push("/userjourney")
+            return
+        }
+
+        if (!ssn) {
+            console.error("SSN is required.")
+            return
+        }
+
+        setIsSubmitting(true)
+
+        // Update the existing row with the SSN and boolean consent
+        const { error } = await supabase
+            .from('borrowers')
+            .update({ 
+                ssn: ssn,
+                credit_check_consent: creditConsent === "yes"
+            })
+            .eq('id', applicationId)
+
+        setIsSubmitting(false)
+
+        if (error) {
+            console.error("Database update failed:", error.message)
+            return
+        }
+
+        console.log("Identity verified. Moving to Step 5...")
+        // Pass the ID forward to Step 5
+        router.push(`/userjourney/step5?applicationId=${applicationId}`)
     }
+
     return (
         <div className="max-w-4xl mx-auto">
             <header className="mb-12">
@@ -31,39 +75,45 @@ export default function BorrowerInfoPage() {
                     <form className="space-y-8" onSubmit={handleSubmit}>
                         <FieldGroup className="max-w-2xl">
                             <Field>
-                                <FieldLabel htmlFor="input-required">
+                                <FieldLabel htmlFor="input-ssn">
                                     Social Security Number <span className="text-destructive">*</span>
                                 </FieldLabel>
                                 <Input
-                                    id="input-required"
-                                    placeholder="This field is required"
+                                    id="input-ssn"
+                                    type="password" // Obfuscate the input visually
+                                    placeholder="XXX-XX-XXXX"
                                     required
+                                    value={ssn}
+                                    onChange={(e) => setSsn(e.target.value)}
                                 />
                             </Field>
-                            <h4 className="text-sm text-on-surface-variant">
-                                You understand that by clicking YES immediately following this notice, you are providing 'written instructions' to MVP MortgagePros LLC under the Fair Credit Reporting Act authorizing MVP MortgagePros LLC to obtain information from your personal credit profile or other Information from Experian and/or other credit bureaus. You authorize MVP MortgagePros LLC to obtain such information solely in accordance with a Mortgage Loan Application.</h4>
-                            <FieldSet className="w-full max-w-xs">
-                                <RadioGroup defaultValue="monthly" className="flex flex-col gap-4">
+                            <h4 className="text-sm text-on-surface-variant pt-4">
+                                You understand that by clicking YES immediately following this notice, you are providing &apos;written instructions&apos; to MVP MortgagePros LLC under the Fair Credit Reporting Act authorizing MVP MortgagePros LLC to obtain information from your personal credit profile or other Information from Experian and/or other credit bureaus. You authorize MVP MortgagePros LLC to obtain such information solely in accordance with a Mortgage Loan Application.
+                            </h4>
+                            <FieldSet className="w-full max-w-xs pt-2">
+                                <RadioGroup 
+                                    value={creditConsent} 
+                                    onValueChange={setCreditConsent} 
+                                    className="flex flex-col gap-4"
+                                >
                                     <Field orientation="horizontal" className="flex items-center gap-3">
                                         <RadioGroupItem
-                                            value="monthly"
-                                            id="plan-monthly"
-                                            // Force the size, prevent shrinking, and enforce border colors
+                                            value="yes"
+                                            id="plan-yes"
                                             className="shrink-0 h-4 w-4 border border-primary text-primary focus:ring-secondary"
                                         />
-                                        <FieldLabel htmlFor="plan-monthly" className="font-normal cursor-pointer leading-none">
+                                        <FieldLabel htmlFor="plan-yes" className="font-normal cursor-pointer leading-none">
                                             Yes
                                         </FieldLabel>
                                     </Field>
 
                                     <Field orientation="horizontal" className="flex items-center gap-3">
                                         <RadioGroupItem
-                                            value="yearly"
-                                            id="plan-yearly"
-                                            // Force the size, prevent shrinking, and enforce border colors
+                                            value="no"
+                                            id="plan-no"
                                             className="shrink-0 h-4 w-4 border border-primary text-primary focus:ring-secondary"
                                         />
-                                        <FieldLabel htmlFor="plan-yearly" className="font-normal cursor-pointer leading-none">
+                                        <FieldLabel htmlFor="plan-no" className="font-normal cursor-pointer leading-none">
                                             No
                                         </FieldLabel>
                                     </Field>
@@ -71,14 +121,16 @@ export default function BorrowerInfoPage() {
                             </FieldSet>
                         </FieldGroup>
 
-
-
                         <div className="pt-6 flex items-center justify-between">
                             <button type="button" onClick={() => router.back()} className="text-on-surface-variant font-bold hover:text-primary flex items-center gap-2 transition-colors">
                                 <ArrowLeft size={16} /> Previous
                             </button>
-                            <button type="submit" className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20">
-                                Continue Application <ArrowRight size={20} />
+                            <button 
+                                type="submit" 
+                                disabled={isSubmitting}
+                                className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20 disabled:opacity-50"
+                            >
+                                {isSubmitting ? "Verifying..." : "Continue Application"} <ArrowRight size={20} />
                             </button>
                         </div>
                     </form>

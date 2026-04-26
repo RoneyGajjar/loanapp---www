@@ -1,17 +1,68 @@
 "use client"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Mail, Phone, ArrowRight, ArrowLeft, ShieldCheck, Lightbulb } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShieldCheck, Lightbulb } from "lucide-react";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { createClient } from "@/lib/supabase"
 
 export default function BorrowerInfoPage() {
   const router = useRouter() 
+  const supabase = createClient()
   
-    const handleSubmit = (e: React.FormEvent) => {
-      e.preventDefault() 
-      console.log("Form submitted, moving to next step...")
-      router.push("/userjourney/step2")
+  // 1. Establish State Management
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [formData, setFormData] = useState({
+    suffix: "",
+    firstName: "",
+    middleName: "",
+    lastName: ""
+  })
+
+  // 2. Handle Input Changes
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target
+    // Map hyphenated input IDs to camelCase state keys
+    const stateKey = id.replace(/-([a-z])/g, (g) => g[1].toUpperCase())
+    setFormData(prev => ({ ...prev, [stateKey]: value }))
+  }
+  
+  // 3. Execute Database Insertion & ID Capture
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault() 
+    
+    if (!formData.firstName || !formData.lastName) {
+      console.error("Validation failed: First and Last name are required.")
+      return
     }
+
+    setIsSubmitting(true)
+    
+    // The .select('id').single() is the engine of the Draft Record Architecture
+    const { data, error } = await supabase
+      .from('borrowers')
+      .insert([
+        { 
+          suffix: formData.suffix, 
+          first_name: formData.firstName, 
+          middle_name: formData.middleName, 
+          last_name: formData.lastName 
+        }
+      ])
+      .select('id')
+      .single()
+
+    setIsSubmitting(false)
+
+    if (error) {
+      console.error("Database insertion failed:", error.message)
+      return
+    }
+
+    console.log("Vault record created. ID:", data.id)
+    // 4. Pass the baton (UUID) to Step 2 via URL parameters
+    router.push(`/userjourney/step2?applicationId=${data.id}`)
+  }
   
   return (
     <div className="max-w-4xl mx-auto">
@@ -32,30 +83,54 @@ export default function BorrowerInfoPage() {
             <FieldGroup className="grid max-w-xl grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="suffix">Suffix</FieldLabel>
-                <Input id="suffix" placeholder="Suffix" />
+                <Input 
+                  id="suffix" 
+                  placeholder="Suffix" 
+                  value={formData.suffix}
+                  onChange={handleInputChange}
+                />
               </Field>
               <Field>
                 <FieldLabel htmlFor="first-name">First Name</FieldLabel>
-                <Input id="first-name" placeholder="Jordan" />
+                <Input 
+                  id="first-name" 
+                  placeholder="Jordan" 
+                  required
+                  value={formData.firstName}
+                  onChange={handleInputChange}
+                />
               </Field>
               <Field>
                 <FieldLabel htmlFor="middle-name">Middle Name</FieldLabel>
-                <Input id="middle-name" placeholder="Michael" />
+                <Input 
+                  id="middle-name" 
+                  placeholder="Michael" 
+                  value={formData.middleName}
+                  onChange={handleInputChange}
+                />
               </Field>
               <Field>
                 <FieldLabel htmlFor="last-name">Last Name</FieldLabel>
-                <Input id="last-name" placeholder="Lee" />
+                <Input 
+                  id="last-name" 
+                  placeholder="Lee" 
+                  required
+                  value={formData.lastName}
+                  onChange={handleInputChange}
+                />
               </Field>
             </FieldGroup>
-
-            
 
             <div className="pt-6 flex items-center justify-between">
               <a href="./" className="text-on-surface-variant font-bold hover:text-primary flex items-center gap-2 transition-colors">
                 <ArrowLeft size={16} /> Return to Overview
               </a>
-              <button type="submit" className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20">
-                Continue Application <ArrowRight size={20} />
+              <button 
+                type="submit" 
+                disabled={isSubmitting}
+                className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20 disabled:opacity-50"
+              >
+                {isSubmitting ? "Securing Data..." : "Continue Application"} <ArrowRight size={20} />
               </button>
             </div>
           </form>

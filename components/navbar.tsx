@@ -3,12 +3,16 @@ import React from 'react'
 const Navbar = () => {
   return (
     <>
-    <header className="bg-primary border-b border-primary-container sticky top-0 z-50">
-        <div className="flex justify-between items-center w-full px-6 py-4 max-w-9xl mx-auto">
+      <header className="bg-primary border-b border-primary-container sticky top-0 z-50">
+        <div className="flex justify-between items-center w-full px-6 py-4 max-w-9xl mx-auto h-24">
           <a href="./">
-            <div className="text-2xl font-black text-white tracking-tighter font-headline flex items-center gap-2">
-              <span className="w-8 h-8 bg-white text-primary flex items-center justify-center rounded-md text-sm italic">S</span>
-              STRATMIRE
+            <div className="text-2xl font-black text-white tracking-tighter font-headline flex items-center gap-2 px-0 py-0">
+              {/* Adjust the h-8 (height) to scale your logo proportionally */}
+              <img
+                src="/stratmire_logo.png"
+                alt="Stratmire Logo"
+                className="w-56 object-contain"
+              />
             </div>
           </a>
           <nav className="hidden md:flex gap-4 items-center">
@@ -27,7 +31,7 @@ const Navbar = () => {
           </a>
         </div>
       </header>
-      </>
+    </>
   )
 }
 

@@ -1,16 +1,66 @@
 "use client"
-import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Mail, Phone, ArrowRight, ArrowLeft, ShieldCheck, Lightbulb } from "lucide-react";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { createClient } from "@/lib/supabase" // Import the client
 
 export default function BorrowerInfoPage() {
   const router = useRouter()
-  const handleSubmit = (e: React.FormEvent) => {
-      e.preventDefault() 
-      console.log("Form submitted, moving to next step...")
-      router.push("/userjourney/step4")
+  const searchParams = useSearchParams()
+  const applicationId = searchParams.get("applicationId") // Retrieve the ID
+  const supabase = createClient()
+
+  // 1. Establish State Management
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [formData, setFormData] = useState({
+    email: "",
+    phone: ""
+  })
+
+  // 2. Handle Input Changes
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target
+    // Map input IDs to state keys (e.g., 'fieldgroup-email' -> 'email')
+    const stateKey = id.replace('fieldgroup-', '')
+    setFormData(prev => ({ ...prev, [stateKey]: value }))
+  }
+
+  // 3. Execute Database Update
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault() 
+    
+    // Guardrail: Prevent orphaned data if they skipped earlier steps
+    if (!applicationId) {
+      console.error("Missing application ID. Returning to start.")
+      router.push("/userjourney")
+      return
     }
+
+    setIsSubmitting(true)
+
+    // Execute the UPDATE operation on the existing row
+    const { error } = await supabase
+      .from('borrowers')
+      .update({ 
+        email: formData.email,
+        phone: formData.phone
+      })
+      .eq('id', applicationId)
+
+    setIsSubmitting(false)
+
+    if (error) {
+      console.error("Database update failed:", error.message)
+      return
+    }
+
+    console.log("Contact data secured. Moving to Step 4...")
+    // Pass the ID forward to Step 4
+    router.push(`/userjourney/step4?applicationId=${applicationId}`)
+  }
+
   return (
     <div className="max-w-4xl mx-auto">
       <header className="mb-12">
@@ -34,6 +84,9 @@ export default function BorrowerInfoPage() {
                   id="fieldgroup-email"
                   type="email"
                   placeholder="name@example.com"
+                  required
+                  value={formData.email}
+                  onChange={handleInputChange}
                 />
               </Field>
               <Field>
@@ -42,18 +95,23 @@ export default function BorrowerInfoPage() {
                   id="fieldgroup-phone"
                   type="tel"
                   placeholder="(123) 456-7890"
+                  required
+                  value={formData.phone}
+                  onChange={handleInputChange}
                 />
               </Field>
             </FieldGroup>
-
-
 
             <div className="pt-6 flex items-center justify-between">
               <button type="button" onClick={() => router.back()} className="text-on-surface-variant font-bold hover:text-primary flex items-center gap-2 transition-colors">
                 <ArrowLeft size={16} /> Previous
               </button>
-              <button type="submit" className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20">
-                Continue Application <ArrowRight size={20} />
+              <button 
+                type="submit" 
+                disabled={isSubmitting}
+                className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20 disabled:opacity-50"
+              >
+                {isSubmitting ? "Securing Data..." : "Continue Application"} <ArrowRight size={20} />
               </button>
             </div>
           </form>

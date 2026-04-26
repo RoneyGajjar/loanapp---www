@@ -1,28 +1,59 @@
 "use client"
-import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowRight, ArrowLeft, ShieldCheck, Lightbulb } from "lucide-react";
 import {
     Field,
     FieldGroup,
     FieldLabel,
-    FieldContent,
-    FieldDescription,
-    FieldTitle,
     FieldSet,
-    FieldLegend,
 } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-
+import { createClient } from "@/lib/supabase" // Import the client
 
 export default function BorrowerInfoPage() {
     const router = useRouter()
+    const searchParams = useSearchParams()
+    const applicationId = searchParams.get("applicationId")
+    const supabase = createClient()
 
-    const handleSubmit = (e: React.FormEvent) => {
+    // State management for the radio group and submission status
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [hasOtherNames, setHasOtherNames] = useState("no") 
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        console.log("Form submitted, moving to next step...")
-        router.push("/userjourney/step3")
+
+        // Guardrail: Prevent orphaned data if they skipped Step 1
+        if (!applicationId) {
+            console.error("Missing application ID. Returning to start.")
+            router.push("/userjourney")
+            return
+        }
+
+        setIsSubmitting(true)
+
+        // Execute the UPDATE operation
+        const { error } = await supabase
+            .from('borrowers')
+            .update({ 
+                // Convert string "yes"/"no" to boolean true/false
+                has_other_names: hasOtherNames === "yes" 
+            })
+            .eq('id', applicationId)
+
+        setIsSubmitting(false)
+
+        if (error) {
+            console.error("Database update failed:", error.message)
+            return
+        }
+
+        console.log("Data appended. Moving to step 3...")
+        // Push to Step 3, carrying the ID forward
+        router.push(`/userjourney/step3?applicationId=${applicationId}`)
     }
+
     return (
         <div className="max-w-4xl mx-auto">
             <header className="mb-12">
@@ -37,31 +68,34 @@ export default function BorrowerInfoPage() {
             <div className="grid grid-cols-12 gap-8">
                 <div className="col-span-12 lg:col-span-8 bg-surface-container-lowest p-10 rounded-xl shadow-sm border border-outline-variant/10 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1 h-full bg-secondary/30"></div>
-                    <h2 className="pb-3 text-lg font-bold text-primary"> Have you ever gone by any other names?</h2>
+                    <h2 className="pb-3 text-lg font-bold text-primary">Have you ever gone by any other names?</h2>
                     <form className="space-y-8" onSubmit={handleSubmit}>
                         <FieldGroup className="grid max-w-sm grid-cols-2">
                             <FieldSet className="w-full max-w-xs">
-                                <RadioGroup defaultValue="monthly" className="flex flex-col gap-4">
+                                {/* Bind RadioGroup value to state and handle changes */}
+                                <RadioGroup 
+                                    value={hasOtherNames} 
+                                    onValueChange={setHasOtherNames} 
+                                    className="flex flex-col gap-4"
+                                >
                                     <Field orientation="horizontal" className="flex items-center gap-3">
                                         <RadioGroupItem
-                                            value="monthly"
-                                            id="plan-monthly"
-                                            // Force the size, prevent shrinking, and enforce border colors
+                                            value="yes" // Fixed value
+                                            id="plan-yes"
                                             className="shrink-0 h-4 w-4 border border-primary text-primary focus:ring-secondary"
                                         />
-                                        <FieldLabel htmlFor="plan-monthly" className="font-normal cursor-pointer leading-none">
+                                        <FieldLabel htmlFor="plan-yes" className="font-normal cursor-pointer leading-none">
                                             Yes
                                         </FieldLabel>
                                     </Field>
 
                                     <Field orientation="horizontal" className="flex items-center gap-3">
                                         <RadioGroupItem
-                                            value="yearly"
-                                            id="plan-yearly"
-                                            // Force the size, prevent shrinking, and enforce border colors
+                                            value="no" // Fixed value
+                                            id="plan-no"
                                             className="shrink-0 h-4 w-4 border border-primary text-primary focus:ring-secondary"
                                         />
-                                        <FieldLabel htmlFor="plan-yearly" className="font-normal cursor-pointer leading-none">
+                                        <FieldLabel htmlFor="plan-no" className="font-normal cursor-pointer leading-none">
                                             No
                                         </FieldLabel>
                                     </Field>
@@ -69,14 +103,16 @@ export default function BorrowerInfoPage() {
                             </FieldSet>
                         </FieldGroup>
 
-
-
                         <div className="pt-6 flex items-center justify-between">
                             <button type="button" onClick={() => router.back()} className="text-on-surface-variant font-bold hover:text-primary flex items-center gap-2 transition-colors">
                                 <ArrowLeft size={16} /> Previous
                             </button>
-                            <button type="submit" className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20">
-                                Continue Application <ArrowRight size={20} />
+                            <button 
+                                type="submit" 
+                                disabled={isSubmitting}
+                                className="bg-secondary text-white px-10 py-4 rounded-md font-black tracking-tight hover:brightness-110 transition-all flex items-center gap-3 shadow-lg shadow-secondary/20 disabled:opacity-50"
+                            >
+                                {isSubmitting ? "Securing Data..." : "Continue Application"} <ArrowRight size={20} />
                             </button>
                         </div>
                     </form>
