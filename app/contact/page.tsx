@@ -5,9 +5,6 @@ import React from 'react';
 export default function ContactPage() {
   return (
     <div className="bg-background text-on-surface font-body min-h-screen">
-      {/* TopNavBar */}
-      <Navbar />
-
       {/* Hero Section */}
       <section className="relative h-[480px] flex items-center overflow-hidden bg-primary">
         <div className="absolute inset-0 opacity-20 pointer-events-none">

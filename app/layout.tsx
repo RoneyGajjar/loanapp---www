@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css"; // <--- THIS IS THE LIFELINE
+import Navbar from "@/components/navbar";
 
 export const metadata: Metadata = {
   title: "Stratmire Capital",
@@ -20,6 +21,7 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
+        <Navbar /> {/* Persistent Navbar across all pages */}
         {children}
       </body>
     </html>

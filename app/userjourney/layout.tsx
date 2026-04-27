@@ -17,8 +17,7 @@ export default function UserJourneyLayout({
 }) {
   return (
     <div className="bg-background text-on-background font-body min-h-screen flex flex-col antialiased">
-      {/* Top Navigation */}
-      <Navbar />
+      
 
       <div className="flex flex-1">
         {/* Sidebar */}

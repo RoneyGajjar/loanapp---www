@@ -1,4 +1,5 @@
 import React from 'react'
+import Link from 'next/link' // Import the optimized Next.js router link
 
 const Mainherov0 = () => {
   return (
@@ -18,9 +19,18 @@ const Mainherov0 = () => {
                 solutions designed to help you achieve your financial ambitions with precision and confidence.
               </p>
               <div className="flex flex-col sm:flex-row gap-6">
-                <a href='./userjourney' className="bg-secondary text-on-secondary px-10 py-5 rounded-md font-headline font-bold uppercase tracking-wider text-sm shadow-xl shadow-black/20 hover:brightness-110 transition-all">
+                
+                {/* Upgraded to <Link>. 
+                  If logged in -> routes to /userjourney instantly.
+                  If logged out -> Middleware catches it and forces them to /login.
+                */}
+                <Link 
+                  href="/userjourney" 
+                  className="bg-secondary text-on-secondary px-10 py-5 rounded-md font-headline font-bold uppercase tracking-wider text-sm shadow-xl shadow-black/20 hover:brightness-110 transition-all text-center"
+                >
                   Apply for a loan
-                </a>
+                </Link>
+
                 <button 
                   data-cal-link="roney-gajjar-qbehlx/15min" 
                   data-cal-namespace="15min"

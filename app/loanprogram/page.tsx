@@ -6,9 +6,6 @@ export default function LoanPrograms() {
   return (
     <div className="bg-surface text-on-surface font-body selection:bg-secondary-container selection:text-on-secondary-container min-h-screen">
       
-      {/* TopNavBar */}
-      <Navbar />
-
       <main className="min-h-screen">
         {/* Hero Section */}
         <section className="vault-gradient text-white py-24 px-8 overflow-hidden relative">

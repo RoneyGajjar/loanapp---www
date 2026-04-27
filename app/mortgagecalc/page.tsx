@@ -58,9 +58,7 @@ const MortgageCalculator = () => {
 
   return (
     <div className="bg-surface text-on-surface font-body antialiased">
-      {/* Top Navigation */}
-      <Navbar />
-
+      
       <main className="min-h-screen bg-surface">
         <header className="pt-16 pb-12 px-12 max-w-screen-2xl mx-auto">
           <div className="max-w-3xl">

@@ -6,14 +6,12 @@ import Lenderbanner from '@/components/lenderbanner';
 import Loanpartner from '@/components/loanpartner';
 import Loanprogram from '@/components/loanprogram';
 import Mainherov0 from '@/components/mainherov0';
-import Navbar from '@/components/navbar';
 
 
 export default function StratmireLanding() {
   return (
     <div className="bg-background text-on-background font-body min-h-screen">
-      {/* TopNavBar */}
-      <Navbar />
+
 
       {/* Hero Section */}
       <Mainherov0 />
