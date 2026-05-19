@@ -21,7 +21,7 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <Navbar /> {/* Persistent Navbar across all pages */}
+        <Navbar /> Persistent Navbar across all pages
         {children}
       </body>
     </html>

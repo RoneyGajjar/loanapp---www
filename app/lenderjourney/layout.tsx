@@ -10,7 +10,7 @@ export default function LenderJourneyLayout({
   return (
     <div className="bg-background text-on-background font-body min-h-screen flex flex-col antialiased">
       {/* Top Navigation */}
-      <Navbar />
+      {/* <Navbar /> */}
 
       {/* Main Content Canvas */}
       <main className="flex-grow w-full max-w-7xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-24 relative">
